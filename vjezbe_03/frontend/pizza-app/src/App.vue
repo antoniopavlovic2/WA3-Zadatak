@@ -5,6 +5,7 @@ import PizzaCard from './components/PizzaCard.vue'
 import Footer from './components/Footer.vue'
 import api from './api/axios.js'
 
+
 const pizze = ref([])
 const ucitavanje = ref(true)
 const greska = ref('')
@@ -85,10 +86,27 @@ function ponistiOdabir() {
   kolicine.value = {}
 }
 
-function naruci(podaciKosarice) {
-  console.log('Podaci narudžbe:', podaciKosarice)
+async function naruci(podaciKosarice) {
+  try {
+    const narucene_pizze = podaciKosarice.stavke.map(stavka => ({
+      naziv: stavka.naziv,
+      velicina: stavka.velicina,
+      kolicina: stavka.kolicina,
+    }))
 
-  // Ovdje će se slati narudžba na backend.
+    const podaci_dostava = {
+      prezime: 'Perić',
+      adresa: 'Zagrebačka 15, Pula',
+      telefon: '091234567',
+    }
+
+    const odgovor = await api.post('/narudzbe', { narucene_pizze, podaci_dostava })
+    console.log('Odgovor poslužitelja:', odgovor.data)
+
+    ponistiOdabir()
+  } catch (error) {
+    console.error('Greška pri slanju narudžbe:', error)
+  }
 }
 </script>
 
@@ -150,7 +168,7 @@ function naruci(podaciKosarice) {
           />
         </section>
 
-        <Footer style="position: fixed; bottom: 10vh; right: 10vw; left: 10vw; margin-top: 20vh;"
+        <Footer
           v-if="!ucitavanje && !greska && pizze.length > 0"
           :kosarica="kosarica"
           @ponisti-odabir="ponistiOdabir"

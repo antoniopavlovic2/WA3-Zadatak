@@ -30,6 +30,13 @@ const brojOdabranih = computed(() => {
   )
 })
 
+// samo veličine koje imaju cijenu (preskačemo null)
+const dostupneVelicine = computed(() => {
+  return Object.entries(props.pizza.cijene).filter(
+    ([, cijena]) => cijena !== null,
+  )
+})
+
 function promijeniKolicinu(velicina, promjena) {
   emit('promijeni-kolicinu', props.pizza.id, velicina, promjena)
 }
@@ -90,7 +97,7 @@ function promijeniKolicinu(velicina, promjena) {
 
     <ul class="mt-auto divide-y divide-stone-100 pt-4">
       <li
-        v-for="(cijena, velicina) in pizza.cijene"
+        v-for="[velicina, cijena] in dostupneVelicine"
         :key="velicina"
         class="flex items-center justify-between gap-2 py-2"
       >

@@ -1,72 +1,59 @@
 import express from "express";
-import fs from 'fs/promises';
-//import pizze from "../data/pizze.js";
+import fs from "fs/promises";
 
 const router = express.Router();
 
-// ovo se poziva kada refresham frontend
+// Pomoćna funkcija: pročita pizze.json i vrati ga kao JS polje.
+// Putanja je relativna prema mapi iz koje pokrećeš poslužitelj (mora biti "backend").
+async function ucitajPizze() {
+  const sadrzaj = await fs.readFile("./data/pizze.json", "utf-8");
+  return JSON.parse(sadrzaj); // JSON -> JS
+}
+
+// GET /pizze - dohvaćanje svih pizza
 router.get("/", async (req, res) => {
-  try{
-    let pizze =  await fs.readFile("./data/pizze.json", "utf-8");
-    let pizze_js = JSON.parse(pizze); //pretvaram JSON U JS
+  try {
+    const pizze = await ucitajPizze();
+    return res.status(200).json(pizze);
+  } catch (greska) {
+    console.error("Greška tokom čitanja datoteke pizze.json:", greska);
+    return res.status(500).json({
+      message: "Greška pri čitanju datoteke s pizzama.",
+      error: greska.message,
+    });
+  }
+});
 
-    // JSON.parse pretvara JSON U JS
-    // JSON.stringify pretvara JS U JSON
-    return res.status(200).json(pizze_js);
-  } catch (greskica) {
-    if(greskica){
-      console.error("Greška tokom čitanja datoteke pizze.json: ", greskica);
+// GET /pizze/:naziv - dohvaćanje jedne pizze prema nazivu (npr. /pizze/Margherita)
+router.get("/:naziv", async (req, res) => {
+  try {
+    const naziv_param = req.params.naziv;
+
+    // 400 Bad Request: naziv ne smije biti broj
+    if (!isNaN(naziv_param)) {
+      return res.status(400).json({ message: "Naziv pizze mora biti string!" });
     }
-    return res
-            .status(500)
-            .json({message: "Greška pri čitanju datoteke, ", error: greskica});
+
+    const pizze = await ucitajPizze();
+    const pizza = pizze.find(
+      (p) => p.naziv.toLowerCase() === naziv_param.toLowerCase(),
+    );
+
+    // 404 Not Found: pizza ne postoji
+    if (!pizza) {
+      return res
+        .status(404)
+        .json({ message: `Pizza s nazivom '${naziv_param}' nije pronađena.` });
+    }
+
+    return res.status(200).json(pizza);
+  } catch (greska) {
+    console.error("Greška tokom čitanja datoteke pizze.json:", greska);
+    return res.status(500).json({
+      message: "Greška pri čitanju datoteke s pizzama.",
+      error: greska.message,
+    });
   }
-});
-
-router.get("/:naziv", (req, res) => {
- try{
-    let pizze = await fs.readFile("./data/pizze.json", "utf-8");
-    pizze = JSON.parse(pizze);
-
-    let naziv_param = req.params.naziv;
-    let parametar
- }
- 
-
-  // Bad Request (400): korisnik šalje podatke u krivom formatu
-  if (!isNaN(naziv_param)) {
-    return res.status(400).json({ message: "Naziv pizze mora biti string!" });
-  }
-
-  let pizza = pizze.find(
-    (p) => p.naziv.toLocaleLowerCase() == naziv_param.toLocaleLowerCase(),
-  );
-
-  if (!pizza) {
-    return res.status(404).json({ message: "Tražena pizza ne postoji!" });
-  }
-
-  return res.status(200).json(pizza);
-});
-
-router.post("/", (req, res) => {
-  let nova_pizza = req.body; // naziv, cijena
-
-  let pizza_postoji = pizze.find(
-    (pizza) =>
-      pizza.naziv.toLocaleLowerCase() == nova_pizza.naziv.toLocaleLowerCase(),
-  );
-
-  if (pizza_postoji) {
-    return res
-      .status(409)
-      .json({ message: "Pizza s tim nazivom već postoji!" });
-  }
-  // else pizza postoji, dodaj ju...
-  let novi_id = pizze.at(-1).id + 1;
-  nova_pizza.id = novi_id;
-  pizze.push(nova_pizza);
-  return res.status(201).json({ message: "Pizza je dodana!", pizze: pizze });
 });
 
 export default router;
