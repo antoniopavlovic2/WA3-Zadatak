@@ -1,21 +1,37 @@
 import express from "express";
+import fs from 'fs/promises';
+//import pizze from "../data/pizze.js";
+
 const router = express.Router();
 
-const pizze = [
-  { id: 1, naziv: "Margherita", cijena: 6.5 },
-  { id: 2, naziv: "Capricciosa", cijena: 8.0 },
-  { id: 3, naziv: "Quattro formaggi", cijena: 10.0 },
-  { id: 4, naziv: "Šunka sir", cijena: 7.0 },
-  { id: 5, naziv: "Vegetariana", cijena: 9.0 },
-];
+// ovo se poziva kada refresham frontend
+router.get("/", async (req, res) => {
+  try{
+    let pizze =  await fs.readFile("./data/pizze.json", "utf-8");
+    let pizze_js = JSON.parse(pizze); //pretvaram JSON U JS
 
-router.get("/", (req, res) => {
-  console.log("Pozvana je GET metoda na /pizze endpointu!");
-  return res.status(200).json(pizze); // 200 OK
+    // JSON.parse pretvara JSON U JS
+    // JSON.stringify pretvara JS U JSON
+    return res.status(200).json(pizze_js);
+  } catch (greskica) {
+    if(greskica){
+      console.error("Greška tokom čitanja datoteke pizze.json: ", greskica);
+    }
+    return res
+            .status(500)
+            .json({message: "Greška pri čitanju datoteke, ", error: greskica});
+  }
 });
 
 router.get("/:naziv", (req, res) => {
-  let naziv_param = req.params.naziv;
+ try{
+    let pizze = await fs.readFile("./data/pizze.json", "utf-8");
+    pizze = JSON.parse(pizze);
+
+    let naziv_param = req.params.naziv;
+    let parametar
+ }
+ 
 
   // Bad Request (400): korisnik šalje podatke u krivom formatu
   if (!isNaN(naziv_param)) {
