@@ -142,5 +142,8 @@ function promijeniKolicinu(velicina, promjena) {
         </div>
       </li>
     </ul>
+    <RouterLink :to="`/pizze/${encodeURIComponent(pizza.naziv)}`" class="mt-4 block rounded-xl border border-orange-600 px-4 py-2 text-center font-semibold text-orange-700 transition hover:bg-orange-50">
+      Detalji Pizze
+    </RouterLink>
   </article>
 </template>

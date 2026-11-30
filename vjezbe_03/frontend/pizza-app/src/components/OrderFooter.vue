@@ -1,4 +1,7 @@
 <script setup>
+import { ref } from 'vue'
+import ObrazacKomponenta from './ObrazacKomponenta.vue'
+
 const props = defineProps({
   kosarica: {
     type: Object,
@@ -13,13 +16,18 @@ const valuta = new Intl.NumberFormat('hr-HR', {
   currency: 'EUR',
 })
 
-function naruci() {
-  emit('naruci', props.kosarica)
+// je li obrazac za dostavu trenutno otvoren
+const prikaziObrazac = ref(false)
+
+// obrazac je ispunjen i ispravan: šaljemo košaricu i podatke za dostavu roditelju
+function posaljiNarudzbu(podaciDostave) {
+  emit('naruci', props.kosarica, podaciDostave)
+  prikaziObrazac.value = false
 }
 
+// javlja roditelju (App.vue) koju stavku treba ukloniti
 function ukloniStavku(stavka) {
   emit('ukloni-stavku', stavka.pizza_id, stavka.velicina)
-  console.log('ukloni', stavka.pizza_id, stavka.velicina)
 }
 </script>
 
@@ -80,10 +88,18 @@ function ukloniStavku(stavka) {
         type="button"
         :disabled="kosarica.brojPizza === 0"
         class="rounded-lg bg-orange-600 px-5 py-3 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-40"
-        @click="naruci"
+        @click="prikaziObrazac = true"
       >
         Naruči
       </button>
     </div>
+
+    <!-- obrazac se pojavi tek kad korisnik klikne Naruči -->
+    <ObrazacKomponenta
+      v-if="prikaziObrazac"
+      :kosarica="kosarica"
+      @posalji="posaljiNarudzbu"
+      @odustani="prikaziObrazac = false"
+    />
   </footer>
 </template>

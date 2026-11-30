@@ -4,6 +4,10 @@ import Header from './components/Header.vue'
 import PizzaCard from './components/PizzaCard.vue'
 import OrderFooter from './components/OrderFooter.vue'
 import api from './api/axios.js'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+const jeStranicaDetalja = computed(() => route.name === 'pizza-detalji')
 
 const pizze = ref([])
 const ucitavanje = ref(true)
@@ -53,7 +57,6 @@ const kosarica = computed(() => {
 
   for (const pizza of pizze.value) {
     for (const [velicina, cijena] of Object.entries(pizza.cijene)) {
-      // preskačemo veličine koje ne postoje (cijena je null)
       if (cijena === null) continue
 
       const broj = kolicina(pizza.id, velicina)
@@ -88,14 +91,16 @@ function ponistiOdabir() {
   kolicine.value = {}
 }
 
-// briše jednu stavku iz košarice (količina te pizze u toj veličini ide na 0)
 function ukloniStavku(pizzaId, velicina) {
   if (kolicine.value[pizzaId]) {
     kolicine.value[pizzaId][velicina] = 0
   }
 }
 
-async function naruci(podaciKosarice) {
+const statusNarudzbe = ref(null)   // { tip: 'uspjeh' | 'greska', poruka: '...' }
+
+async function naruci(podaciKosarice, podaci_dostava) {
+  statusNarudzbe.value = null
   try {
     const narucene_pizze = podaciKosarice.stavke.map(stavka => ({
       naziv: stavka.naziv,
@@ -103,18 +108,18 @@ async function naruci(podaciKosarice) {
       kolicina: stavka.kolicina,
     }))
 
-    const podaci_dostava = {
-      prezime: 'Perić',
-      adresa: 'Zagrebačka 15, Pula',
-      telefon: '091234567',
-    }
-
     const odgovor = await api.post('/narudzbe', { narucene_pizze, podaci_dostava })
-    console.log('Odgovor poslužitelja:', odgovor.data)
+    statusNarudzbe.value = {
+      tip: 'uspjeh',
+      poruka: odgovor.data.message,
+    }
 
     ponistiOdabir()
   } catch (error) {
-    console.error('Greška pri slanju narudžbe:', error)
+     statusNarudzbe.value = {
+      tip: 'greska',
+      poruka: error.response?.data?.message ?? 'Poslužitelj nije dostupan.',
+    }
   }
 }
 </script>
@@ -127,6 +132,8 @@ async function naruci(podaciKosarice) {
       class="min-h-dvh bg-stone-50 px-4 py-10 font-sans text-stone-900 sm:px-8 sm:py-16"
     >
       <div class="mx-auto max-w-5xl">
+        <RouterView v-if="jeStranicaDetalja" />
+        <template v-else>
         <header class="mb-8">
           <p class="mb-2 text-xs font-bold tracking-widest text-orange-700 uppercase">
             Pizza meni
@@ -177,6 +184,10 @@ async function naruci(podaciKosarice) {
           />
         </section>
 
+        <div v-if="statusNarudzbe" :role="statusNarudzbe.tip === 'greska' ? 'alert' : 'status'" class="mb-4 rounded-lg px-4 py-3 text-sm" :class="statusNarudzbe.tip === 'uspjeh' ? 'bg-green-100 text-green-800': 'bg-red-100 text-red-800'">
+          {{ statusNarudzbe.poruka }}
+        </div>
+
         <OrderFooter
           v-if="!ucitavanje && !greska && pizze.length > 0"
           :kosarica="kosarica"
@@ -184,6 +195,7 @@ async function naruci(podaciKosarice) {
           @ukloni-stavku="ukloniStavku"
           @naruci="naruci"
         />
+        </template>
       </div>
     </main>
   </div>
