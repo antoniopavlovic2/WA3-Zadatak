@@ -6,10 +6,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits([
-  'ponisti-odabir',
-  'naruci',
-])
+const emit = defineEmits(['ponisti-odabir', 'naruci', 'ukloni-stavku'])
 
 const valuta = new Intl.NumberFormat('hr-HR', {
   style: 'currency',
@@ -19,12 +16,46 @@ const valuta = new Intl.NumberFormat('hr-HR', {
 function naruci() {
   emit('naruci', props.kosarica)
 }
+
+function ukloniStavku(stavka) {
+  emit('ukloni-stavku', stavka.pizza_id, stavka.velicina)
+  console.log('ukloni', stavka.pizza_id, stavka.velicina)
+}
 </script>
 
 <template>
   <footer
     class="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-stone-200 bg-white p-5"
   >
+    <!-- popis stavki u košarici, svaka ima gumb za brisanje -->
+    <ul
+      v-if="kosarica.stavke.length"
+      class="max-h-40 w-full space-y-2 overflow-y-auto"
+    >
+      <li
+        v-for="stavka in kosarica.stavke"
+        :key="`${stavka.pizza_id}-${stavka.velicina}`"
+        class="flex items-center justify-between gap-3 rounded-lg bg-stone-50 px-3 py-2 text-sm"
+      >
+        <span class="min-w-0 flex-1 truncate">
+          {{ stavka.naziv }}
+          <span class="capitalize">({{ stavka.velicina }})</span>
+          × {{ stavka.kolicina }}
+        </span>
+
+        <span class="font-medium">{{ valuta.format(stavka.ukupno) }}</span>
+
+        <button
+          type="button"
+          :aria-label="`Ukloni ${stavka.naziv} (${stavka.velicina}) iz košarice`"
+          class="size-7 rounded-lg text-lg leading-none text-stone-500 hover:bg-stone-200 hover:text-red-600"
+          @click="ukloniStavku(stavka)"
+        >
+          ×
+        </button>
+      </li>
+    </ul>
+
     <div aria-live="polite" aria-atomic="true">
       <p class="text-sm text-stone-500">
         Broj pizza: {{ kosarica.brojPizza }}

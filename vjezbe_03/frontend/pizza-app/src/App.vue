@@ -2,9 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import Header from './components/Header.vue'
 import PizzaCard from './components/PizzaCard.vue'
-import Footer from './components/Footer.vue'
+import OrderFooter from './components/OrderFooter.vue'
 import api from './api/axios.js'
-
 
 const pizze = ref([])
 const ucitavanje = ref(true)
@@ -54,6 +53,9 @@ const kosarica = computed(() => {
 
   for (const pizza of pizze.value) {
     for (const [velicina, cijena] of Object.entries(pizza.cijene)) {
+      // preskačemo veličine koje ne postoje (cijena je null)
+      if (cijena === null) continue
+
       const broj = kolicina(pizza.id, velicina)
 
       if (broj === 0) continue
@@ -84,6 +86,13 @@ const kosarica = computed(() => {
 
 function ponistiOdabir() {
   kolicine.value = {}
+}
+
+// briše jednu stavku iz košarice (količina te pizze u toj veličini ide na 0)
+function ukloniStavku(pizzaId, velicina) {
+  if (kolicine.value[pizzaId]) {
+    kolicine.value[pizzaId][velicina] = 0
+  }
 }
 
 async function naruci(podaciKosarice) {
@@ -168,10 +177,11 @@ async function naruci(podaciKosarice) {
           />
         </section>
 
-        <Footer
+        <OrderFooter
           v-if="!ucitavanje && !greska && pizze.length > 0"
           :kosarica="kosarica"
           @ponisti-odabir="ponistiOdabir"
+          @ukloni-stavku="ukloniStavku"
           @naruci="naruci"
         />
       </div>
