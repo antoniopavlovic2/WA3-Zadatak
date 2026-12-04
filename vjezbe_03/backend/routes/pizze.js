@@ -2,15 +2,12 @@ import express from "express";
 import fs from "fs/promises";
 
 const router = express.Router();
-
-// Pomoćna funkcija: pročita pizze.json i vrati ga kao JS polje.
-// Putanja je relativna prema mapi iz koje pokrećeš poslužitelj (mora biti "backend").
+.
 async function ucitajPizze() {
   const sadrzaj = await fs.readFile("./data/pizze.json", "utf-8");
-  return JSON.parse(sadrzaj); // JSON -> JS
+  return JSON.parse(sadrzaj); 
 }
 
-// GET /pizze - dohvaćanje svih pizza
 router.get("/", async (req, res) => {
   try {
     const pizze = await ucitajPizze();
@@ -24,12 +21,10 @@ router.get("/", async (req, res) => {
   }
 });
 
-// GET /pizze/:naziv - dohvaćanje jedne pizze prema nazivu (npr. /pizze/Margherita)
 router.get("/:naziv", async (req, res) => {
   try {
     const naziv_param = req.params.naziv;
 
-    // 400 Bad Request: naziv ne smije biti broj
     if (!isNaN(naziv_param)) {
       return res.status(400).json({ message: "Naziv pizze mora biti string!" });
     }
@@ -39,7 +34,6 @@ router.get("/:naziv", async (req, res) => {
       (p) => p.naziv.toLowerCase() === naziv_param.toLowerCase(),
     );
 
-    // 404 Not Found: pizza ne postoji
     if (!pizza) {
       return res
         .status(404)

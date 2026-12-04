@@ -97,7 +97,7 @@ function ukloniStavku(pizzaId, velicina) {
   }
 }
 
-const statusNarudzbe = ref(null)   // { tip: 'uspjeh' | 'greska', poruka: '...' }
+const statusNarudzbe = ref(null)  
 
 async function naruci(podaciKosarice, podaci_dostava) {
   statusNarudzbe.value = null

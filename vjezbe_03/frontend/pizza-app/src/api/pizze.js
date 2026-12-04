@@ -1,6 +1,5 @@
 import api from './axios.js'
 
-//asionrkona arrow funkcija
 export const getPizze = async () => {
     try{
         const response = await api.get('/pizze')
